@@ -83,6 +83,10 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .power .t{display:flex;align-items:center;gap:10px;font-weight:700}
 .power .t .chip{width:34px;height:34px}
 .muted{color:var(--mut);font-size:13px}
+.ckrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ckhist{display:grid;gap:8px}
+.ckhist div{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13px}
+.ckhist small{display:block;color:var(--mut);font-size:11.5px;direction:ltr;text-align:right;word-break:break-all}
 .note{color:var(--mut);font-size:12.5px;margin:10px 2px 0}
 
 /* ───── تنبيه الاتصال ───── */
@@ -268,6 +272,26 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
     <div class="menu" id="menu"></div>
   </section>
 
+  <!-- الكوكيز -->
+  <section data-page="cookies" class="hidden">
+    <div class="subhead"><button class="iconbtn back" aria-label="رجوع"></button><h2>الكوكيز</h2></div>
+    <div class="grid" id="ckStats"></div>
+    <div class="card stack">
+      <div class="muted" id="ckInfo"></div>
+      <div class="ckrow"><button class="btn ghost" id="ckCheck"></button><button class="btn ghost" id="ckShow"></button></div>
+      <div class="field hidden" id="ckLiveWrap"><textarea id="ckLive" dir="ltr" readonly></textarea></div>
+      <button class="btn ghost hidden" id="ckCopy"></button>
+    </div>
+    <h3 class="sec">تحديث الكوكيز</h3>
+    <div class="card stack">
+      <div class="field"><textarea id="ckpText" dir="ltr" placeholder="الصق الكوكيز الجديدة هنا (JSON أو c_user=...; xs=...)"></textarea></div>
+      <button class="btn block" id="ckpSave"></button>
+    </div>
+    <h3 class="sec">آخر التغييرات</h3>
+    <div class="card"><div class="ckhist" id="ckHist"></div></div>
+    <p class="note">يراقب البوت كوكيز جلسته ويسجّل الأحدث هنا تلقائيًا عند أي تغيير. الكوكيز تبقى داخل موقع البوت فقط ولا تُرفع إلى GitHub. التحديث من هنا يعيد دخول البوت بها خلال ثوانٍ.</p>
+  </section>
+
   <!-- الإحصاءات -->
   <section data-page="stats" class="hidden">
     <div class="subhead"><button class="iconbtn back" aria-label="رجوع"></button><h2>الإحصاءات</h2></div>
@@ -340,7 +364,7 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
   var NS = 'http://www.w3.org/2000/svg';
   var S = { page: 'status', cmds: [], prefix: '.', filter: 'all', lastLog: 0, timers: [], toastT: 0,
             groups: [], users: [], usersTotal: 0, usersQ: '', usersBusy: false, cur: null, status: null, uploadKey: '', uploadMode: '' };
-  var TAB_OF = { stats: 'more', bc: 'more', imgs: 'more', logs: 'more' };
+  var TAB_OF = { cookies: 'more', stats: 'more', bc: 'more', imgs: 'more', logs: 'more' };
 
   /* ───── أيقونات SVG (بدون أي مكتبة خارجية) ───── */
   var ICONS = {
@@ -443,7 +467,7 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
       cmds: loadCmds,
       groups: function () { loadGroups(); every(4000, function () { if (S.groupsBusy) loadGroups(); }); },
       users: function () { loadUsers(true); },
-      more: buildMenu, stats: loadStats, bc: loadBc, imgs: loadImages,
+      more: buildMenu, cookies: loadCookies, stats: loadStats, bc: loadBc, imgs: loadImages,
       logs: function () { loadLogs(); every(3000, loadLogs); }
     })[page]();
   }
@@ -649,7 +673,8 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
   /* ───── المزيد ───── */
   function buildMenu() {
     var box = $('menu'); box.textContent = '';
-    [['stats', 'chart', '', 'الإحصاءات', 'أكثر الأوامر والمجموعات والمستخدمين نشاطًا'],
+    [['cookies', 'refresh', 'c2', 'الكوكيز', 'أحدث كوكيز الجلسة وتحديثها'],
+     ['stats', 'chart', '', 'الإحصاءات', 'أكثر الأوامر والمجموعات والمستخدمين نشاطًا'],
      ['bc', 'mega', 'c2', 'إشعار لكل المجموعات', 'أرسل رسالة واحدة لكل المجموعات'],
      ['imgs', 'image', 'c3', 'صور الأوامر', 'غيّر صور الصفع والطلاق والمستوى'],
      ['logs', 'term', 'c4', 'السجل المباشر', 'آخر ما كتبه البوت في السجل'],
@@ -726,6 +751,47 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
     $('ckSend').disabled = true;
     api('/api/cookies', { cookies: t }).then(function () { $('ckText').value = ''; toast('تم الحفظ، جارٍ إعادة الاتصال...'); setTimeout(loadStatus, 6000); })
       .catch(function (e) { toast(e.message, true); }).then(function () { $('ckSend').disabled = false; });
+  };
+
+  /* ───── الكوكيز ───── */
+  var CK_SRC = { login: 'عند تسجيل الدخول', auto: 'مراقبة تلقائية', disconnect: 'عند انقطاع الاتصال', panel: 'من اللوحة', file: 'من الملف', command: 'من الأمر' };
+  function loadCookies() {
+    put($('ckCheck'), 'refresh', 'افحص الآن'); put($('ckShow'), 'code', 'إظهار الكوكيز'); put($('ckCopy'), 'send', 'نسخ'); put($('ckpSave'), 'upload', 'تحديث الكوكيز');
+    api('/api/cookies').then(function (r) {
+      var g = $('ckStats'); g.textContent = '';
+      g.appendChild(statCard('user', '', 'الحساب', r.has ? r.account : '-'));
+      g.appendChild(statCard('grid', 'c2', 'عدد الكوكيز', r.has ? num(r.count) : '0'));
+      g.appendChild(statCard('pulse', 'c3', 'آخر تغيير', r.has ? ago(r.updatedAt) : '-'));
+      g.appendChild(statCard('search', 'c4', 'آخر فحص', r.checkedAt ? ago(r.checkedAt) : '-'));
+      $('ckInfo').textContent = r.has ? ('آخر تسجيل: ' + (CK_SRC[r.source] || r.source) + ' • يفحص البوت جلسته كل ' + r.watchMin + ' دقيقة') : 'لا توجد كوكيز مسجّلة بعد، تُسجَّل بعد أول دخول ناجح.';
+      $('ckCheck').disabled = !r.online; $('ckShow').disabled = !r.has;
+      var hb = $('ckHist'); hb.textContent = '';
+      if (!r.history.length) hb.appendChild(el('div', 'muted', 'لا توجد تغييرات مسجّلة'));
+      r.history.forEach(function (x) {
+        var d = el('div'); d.appendChild(el('b', '', (CK_SRC[x.source] || x.source) + ' • ' + ago(x.t)));
+        d.appendChild(el('small', '', x.first ? 'أول تسجيل' : (x.names.join(', ') || '-'))); hb.appendChild(d);
+      });
+    }).catch(function () {});
+  }
+  $('ckCheck').onclick = function () {
+    $('ckCheck').disabled = true;
+    api('/api/cookies/check', {}).then(function (r) { toast(r.changed ? 'تغيّرت الكوكيز وسُجّلت الأحدث' : 'لا تغيير، الكوكيز المسجّلة هي الأحدث'); loadCookies(); })
+      .catch(function (e) { toast(e.message, true); }).then(function () { $('ckCheck').disabled = false; });
+  };
+  $('ckShow').onclick = function () {
+    if (!$('ckLiveWrap').classList.contains('hidden')) { $('ckLiveWrap').classList.add('hidden'); $('ckCopy').classList.add('hidden'); $('ckLive').value = ''; return put($('ckShow'), 'code', 'إظهار الكوكيز'); }
+    api('/api/cookies/reveal', {}).then(function (r) { $('ckLive').value = r.text; $('ckLiveWrap').classList.remove('hidden'); $('ckCopy').classList.remove('hidden'); put($('ckShow'), 'code', 'إخفاء الكوكيز'); })
+      .catch(function (e) { toast(e.message, true); });
+  };
+  $('ckCopy').onclick = function () {
+    var t = $('ckLive').value; $('ckLive').select();
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { try { document.execCommand('copy'); toast('تم النسخ'); } catch (e) { toast('انسخ يدويًا', true); } });
+  };
+  $('ckpSave').onclick = function () {
+    var t = $('ckpText').value.trim(); if (t.length < 20) return toast('الصق الكوكيز كاملة', true);
+    $('ckpSave').disabled = true;
+    api('/api/cookies', { cookies: t }).then(function () { $('ckpText').value = ''; toast('تم الحفظ، جارٍ إعادة الاتصال...'); setTimeout(loadCookies, 6000); })
+      .catch(function (e) { toast(e.message, true); }).then(function () { $('ckpSave').disabled = false; });
   };
 
   /* ───── صور الأوامر ───── */

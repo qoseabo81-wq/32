@@ -12,6 +12,7 @@
   "dependencies": {
     "@dongdev/fca-unofficial": "latest",
     "@miraipr0ject/assets": "latest",
+    "@napi-rs/canvas": "^0.1.56", 
     "axios": "^1.6.0",
     "chalk": "^4.1.2",
     "fs-extra": "^11.2.0",

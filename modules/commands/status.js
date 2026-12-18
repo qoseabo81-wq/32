@@ -65,7 +65,6 @@ module.exports.run = async ({ api, event, helpers, deco, cfg }) => {
         const mem = process.memoryUsage();
         const limit = memoryLimit();
         const rss = mb(mem.rss);
-        const sess = safe(() => require('../../utils/session').info(), null);
         const cloud = safe(() => require('../../utils/cloudSync').enabled(), false);
 
         lines.push('', deco.category('🛠️', 'للمطور'));
@@ -77,7 +76,6 @@ module.exports.run = async ({ api, event, helpers, deco, cfg }) => {
         }
         lines.push(
             `🧩 الهيب: ${mb(mem.heapUsed)} / ${mb(mem.heapTotal)} MB`,
-            `🍪 الكوكيز: ${sess ? `آخر حفظ قبل ${dur(now - Date.parse(sess.savedAt))}` : 'لم تُحفظ بعد'}`,
             `☁️ النسخ السحابي: ${cloud ? 'مفعّل ✅' : 'غير مفعّل ❌'}`,
             `🟩 Node ${process.version} • ${os.platform()}`
         );

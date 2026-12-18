@@ -365,6 +365,26 @@ async function route(req, res, p, url) {
     }
 
     /* ── إعادة التشغيل ── */
+    /* ── سجل كوكيز الجلسة (يُحدَّث تلقائيًا من البوت) ── */
+    if (req.method === 'GET' && p === '/api/cookies') {
+        const m = Object.assign({}, require('./cookieStore').meta());
+        delete m.srcHash;
+        const watchMin = Math.max(1, Number(process.env.COOKIE_WATCH_MIN || process.env.COOKIE_SAVE_MIN) || 2);
+        return json(res, 200, Object.assign(m, { online: conn.state === 'online', watchMin, canApply: !!(global.client && global.client.applyCookies) }));
+    }
+    if (post && p === '/api/cookies/reveal') {
+        const text = require('./cookieStore').reveal();
+        if (!text) return json(res, 404, { error: 'لا توجد كوكيز مسجّلة بعد' });
+        console.log('panel: عُرضت الكوكيز المسجّلة');
+        return json(res, 200, { text });
+    }
+    if (post && p === '/api/cookies/check') {
+        const fn = global.client && global.client.checkCookiesNow;
+        if (typeof fn !== 'function') return json(res, 409, { error: 'غير متاح في هذا الوضع' });
+        try { const r = fn(); return json(res, 200, { ok: true, changed: !!r.changed, names: r.names || [] }); }
+        catch (e) { return json(res, 409, { error: e.message }); }
+    }
+
     /* ── تجديد كوكيز فيسبوك (بدون تعديل Render) ── */
     if (post && p === '/api/cookies') {
         const body = await readBody(req, 65536);

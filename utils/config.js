@@ -1,5 +1,5 @@
 /**
- * ◈ ───『 ⚙️ إعدادات كيرا 』─── ◈
+ * ◈ ───『 ⚙️ إعدادات ريمو 』─── ◈
  * المطور: 𝐚𝐲𝐦𝐚𝐧
  * الوصف: دوال مساعدة للوصول للإعدادات
  */
@@ -10,7 +10,7 @@ module.exports = {
      * @returns {Array} مصفوفة أيديات المطورين
      */
     getAdmins: function() {
-        return global.config.ADMINBOT || [61593336733810];
+        return global.config.ADMINBOT || [];
     },
 
     /**
@@ -56,7 +56,7 @@ module.exports = {
      * @returns {String} البادئة المستخدمة
      */
     getPrefix: function() {
-        return global.config.PREFIX || '.';
+        return global.config.PREFIX || '';
     },
 
     /**
@@ -64,7 +64,7 @@ module.exports = {
      * @returns {String} اسم البوت
      */
     getBotName: function() {
-        return global.config.BOTNAME || 'ℝ𝕖𝕞𝕠';
+        return global.config.BOTNAME || '';
     },
 
     /**
@@ -72,7 +72,7 @@ module.exports = {
      * @returns {String} اسم المطور
      */
     getAdminName: function() {
-        return global.config.ADMIN_NAME || 'إلامہٰ۫۬بہٰ۫۬رآطہٰ۫۬ور ۦٰ ۦٰ';
+        return global.config.ADMIN_NAME || '';
     },
 
     /**
@@ -80,7 +80,7 @@ module.exports = {
      * @returns {String} رابط فيسبوك المطور
      */
     getAdminLink: function() {
-        return global.config.FACEBOOK_ADMIN || 'https://www.facebook.com/profile.php?id=61593336733810';
+        return global.config.FACEBOOK_ADMIN || 'https://www.facebook.com/profile.php?id=';
     },
 
     /**

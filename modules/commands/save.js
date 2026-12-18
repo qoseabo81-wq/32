@@ -13,7 +13,6 @@ const path = require('path');
 const axios = require('axios');
 const cloudSync = require('../../utils/cloudSync');
 const { parseCookies } = require('../../utils/cookies');
-const session = require('../../utils/session');
 
 const DIR = path.join(__dirname, '..', '..', 'Heba_DB');
 

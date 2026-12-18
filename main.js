@@ -30,8 +30,10 @@ const users = require('./utils/db/users');
 const helpers = require('./utils/helpers');
 const power = require('./utils/power');
 const { parseCookies } = require('./utils/cookies');
+const cookieStore = require('./utils/cookieStore'); // سجل كوكيز الجلسة الذي تعرضه لوحة التحكم
 const credLogin = require('./utils/credLogin'); // دخول احتياطي ببيانات الحساب (FB_EMAIL / FB_PASSWORD)
-const session = require('./utils/session'); // حفظ الكوكيز المحدّثة (يرفعها cloudSync إلى GitHub)
+const hashText = t => require('crypto').createHash('sha1').update(String(t == null ? '' : t)).digest('hex');
+const validState = st => Array.isArray(st) && ['c_user', 'xs'].every(n => st.some(c => c && (c.key || c.name) === n && String(c.value || '').trim() !== ''));
 const autoLeave = require('./utils/autoLeave'); // مغادرة مجموعات «طلبات المراسلة» تلقائيًا
 const panel = require('./utils/panel'); // لوحة التحكم الويب (لا تعمل إلا مع PANEL_PASSWORD)
 
@@ -269,32 +271,25 @@ function listenUntilDrop(api) {
 }
 
 /**
- * 🍪 مراقب الكوكيز: كل COOKIE_WATCH_MIN دقائق (الافتراضي 5)
- *  1) يقارن كوكيز جلسة فيسبوك الحيّة بالمحفوظة، وعند أي تغيير يعتمد الجديدة بدل المحفوظة ويرفعها إلى GitHub
- *  2) إن عدّلتَ ملف appstate.json بيدك أثناء التشغيل يدخل بالكوكيز الجديدة تلقائيًا
+ * 🍪 لا تجديد تلقائي للكوكيز: لا يُحفظ شيء من الجلسة الحيّة إلا بأمر صريح من المطور (حفظ كوكيز).
+ * البوت يدخل دائمًا بالكوكيز التي وضعتَها أنت.
  */
-function watchCookies(ctx) {
-    try {
-        const r = session.check();
-        if (r.status === 'changed') {
-            log(`تغيّرت كوكيز فيسبوك (${(r.names || []).join(', ') || '—'}) — اعتمدت الجديدة بدل المحفوظة`, 'COOKIE');
-            try { Promise.resolve(require('./utils/cloudSync').pushChanges()).catch(() => {}); } catch (e) { /* تجاهل */ }
-        } else if (r.status === 'invalid') {
-            log('كوكيز الجلسة الحيّة ناقصة (c_user/xs)، أبقيت المحفوظة كما هي', 'warn');
-        }
-    } catch (e) { /* تجاهل */ }
-
-    try {
-        if (ctx.fromEnv || !fs.existsSync(ctx.appPath)) return;
-        const h = session.hash(fs.readFileSync(ctx.appPath, 'utf8').trim());
-        if (h === ctx.srcHash || h === ctx.badHash) return;
-        let state;
-        try { state = parseCookies(fs.readFileSync(ctx.appPath, 'utf8')); }
-        catch (e) { ctx.badHash = h; log('ملف appstate.json تغيّر لكن كوكيزه غير صالحة: ' + e.message, 'warn'); return; }
-        ctx.srcHash = h;
-        log('اكتشفت كوكيز جديدة في appstate.json أثناء التشغيل، سأدخل بها بدل المحفوظة', 'COOKIE');
-        if (typeof global.client.applyCookies === 'function') global.client.applyCookies(state, 'file');
-    } catch (e) { /* تجاهل */ }
+function recordLive(api, ctx, source, liveState) {
+    if (source !== 'command') return null;
+    let live = liveState;
+    if (!live) { try { live = api.getAppState(); } catch (e) { return null; } }
+    if (!validState(live)) return null;
+    const changed = cookieStore.hasChanged(live);
+    if ((changed || !fs.existsSync(ctx.appPath)) && !ctx.fromEnv) {
+        try {
+            const text = JSON.stringify(live, null, 2);
+            fs.writeFileSync(ctx.appPath, text);
+            ctx.srcHash = hashText(text);       // ملف المصدر تغيّر بأيدينا، لا يُعدّ تعديلًا يدويًا
+        } catch (e) { /* تجاهل */ }
+    }
+    const r = cookieStore.save(live, { source, srcHash: ctx.srcHash });
+    if (r.changed && !r.first) log(`تغيّرت كوكيز الجلسة وسُجّلت في اللوحة: ${r.names.join('، ') || '-'}`, 'COOKIE');
+    return r;
 }
 
 function setupSession(api, ctx) {
@@ -312,23 +307,7 @@ function setupSession(api, ctx) {
     traceLeft = 10;
     try { require('./utils/botNick').startSweep(() => global.client.api || api); } // ضبط كنية البوت في كل المجموعات (ببطء وفي الخلفية)
     catch (e) { log('تعذر بدء ضبط الكنية: ' + e.message, 'warn'); }
-    let fresh = null;
-    try { // حفظ الكوكيز المحدّثة
-        fresh = api.getAppState();
-        if (!ctx.fromEnv && Array.isArray(fresh) && fresh.length) {
-            const text = JSON.stringify(fresh, null, 2);
-            fs.writeFileSync(ctx.appPath, text);
-            ctx.srcHash = session.hash(text);          // ملف المصدر تغيّر بأيدينا، لا يُعدّ تعديلًا يدويًا
-        }
-    } catch (e) { /* تجاهل */ }
-    // حفظ دائم (Heba_DB/fb_cookies.json) + تحديث دوري، وcloudSync يرفعه إلى GitHub فتبقى بعد إعادة النشر
-    session.setProvider(() => { try { return api.getAppState(); } catch (e) { return null; } }, () => ctx.srcHash);
-    if (!pendingState && Array.isArray(fresh) && fresh.length) session.save(fresh, 'login', ctx.srcHash); // لا نكتب فوق كوكيز رُفعت للتو
     autoLeave.start(api, cfg, (m, t) => log(m, t || 'LEAVE'));
-    clearInterval(ctx.refreshTimer);
-    ctx.refreshTimer = setInterval(() => watchCookies(ctx), Math.max(1, num('COOKIE_WATCH_MIN', num('COOKIE_SAVE_MIN', 5))) * 60 * 1000);
-    ctx.refreshTimer.unref();
-    return Array.isArray(fresh) && fresh.length ? fresh : null;
 }
 
 /**
@@ -342,32 +321,34 @@ async function runWithAutoReconnect(appState, ctx) {
     let delay = MIN_DELAY;
     const CRED_MAX = num('FB_LOGIN_MAX_TRIES', 2);   // محاولات الدخول ببيانات الحساب لكل تشغيل (لحماية الحساب)
     let credTries = 0;
+    let api = null;       // الجلسة الحالية: تُعاد المزامنة عليها بدل فتح جلسة جديدة
+    let resyncs = 0;      // مرات إعادة المزامنة المتتالية على نفس الجلسة
+    const MAX_RESYNC = num('RESYNC_MAX', 5);
 
     for (;;) {
         if (pendingState) {                          // كوكيز جديدة وصلت (أمر رفع كوكيز أو اللوحة)
             appState = pendingState; pendingState = null;
             failures = 0; delay = MIN_DELAY;
+            api = null; resyncs = 0;
             log.loader('تم استلام كوكيز جديدة، جارٍ الدخول بها...');
         }
         const startedAt = Date.now();
         let problem, counted = false;
         try {
-            log.loader('جارٍ تسجيل الدخول إلى فيسبوك...');
-            let api;
-            if (appState) api = await loginOnce(login, appState);
-            else { credTries++; log.loader(`الدخول ببيانات الحساب (محاولة ${credTries}/${CRED_MAX})...`); api = await credLogin.login(login, { timeout: LOGIN_TIMEOUT * 2, log }); }
-            appState = setupSession(api, ctx) || appState;
-            global.client.connectedAt = Date.now();                          // لأمر «حالة»
-            global.client.logins = (global.client.logins || 0) + 1;
-            const drop = pendingState ? 'تجديد الكوكيز يدويًا' : await listenUntilDrop(api);
-            if (!pendingState) {   // قبل إعادة الدخول: اعتمد أحدث كوكيز عدّلها فيسبوك بدل القديمة
-                try {
-                    const r = session.check();
-                    const live = session.latest();
-                    if (live) appState = live;
-                    if (r.status === 'changed') log('اعتمدت أحدث كوكيز من فيسبوك قبل إعادة الدخول', 'COOKIE');
-                } catch (e) { /* تجاهل */ }
+            if (api) {
+                log.loader('إعادة المزامنة على نفس الجلسة (بدون تسجيل دخول جديد)...');
+                try { require('./utils/humanize').startLife(api, { log: (m, t) => log(m, t || 'LIFE') }); } catch (e) { /* تجاهل */ }
+            } else {
+                log.loader('جارٍ تسجيل الدخول إلى فيسبوك...');
+                if (appState) api = await loginOnce(login, appState);
+                else { credTries++; log.loader(`الدخول ببيانات الحساب (محاولة ${credTries}/${CRED_MAX})...`); api = await credLogin.login(login, { timeout: LOGIN_TIMEOUT * 2, log }); }
+                setupSession(api, ctx);
+                // دخول ببيانات الحساب: احتفظ بالجلسة في الذاكرة فقط حتى لا تُستعمل كلمة السر مرة أخرى
+                if (!appState) { try { const st = api.getAppState(); if (validState(st)) appState = st; } catch (e) { /* تجاهل */ } }
+                global.client.logins = (global.client.logins || 0) + 1;
             }
+            global.client.connectedAt = Date.now();                          // لأمر «حالة»
+            const drop = pendingState ? 'تجديد الكوكيز يدويًا' : await listenUntilDrop(api);
             problem = errMsg(drop);
             counted = FATAL.test(problem);          // انقطاع عابر لا يُحسب، أما خطأ الجلسة فيُحسب
         } catch (e) {
@@ -377,14 +358,17 @@ async function runWithAutoReconnect(appState, ctx) {
 
         try { require('./utils/humanize').stopLife(); } catch (e) { /* تجاهل */ }
         if (Date.now() - startedAt > STABLE_MS) { failures = 0; delay = MIN_DELAY; } // كان الاتصال مستقرًا
-        if (counted) failures++;
         log(`انقطع الاتصال: ${problem}`, 'warn');
 
-        // الكوكيز انتهت: نجرّب الدخول ببيانات الحساب (محدود المحاولات)، وإلا ننتظر كوكيز جديدة
-        if (appState && credLogin.has() && credTries < CRED_MAX && /not logged in|expired|invalid|login|checkpoint/i.test(problem)) {
-            log('الكوكيز لم تعد صالحة، سأجرّب الدخول ببيانات الحساب', 'warn');
-            appState = null; failures = 0;
+        // انقطاع عابر: أعد المزامنة على نفس الجلسة. خطأ الجلسة أو تكرار الانقطاع: ادخل من جديد بنفس الكوكيز
+        if (Date.now() - startedAt > STABLE_MS) resyncs = 0;
+        if (api && !counted && !pendingState && resyncs < MAX_RESYNC) resyncs++;
+        else {
+            if (api && !pendingState) counted = true;
+            api = null; resyncs = 0;
         }
+        if (counted) failures++;
+
         if (!appState && credTries >= CRED_MAX) failures = MAX_FAILURES;
 
         if (failures >= MAX_FAILURES) {
@@ -423,20 +407,22 @@ function start() {
     rawCookies = String(rawCookies || '').trim();
     if (/^(\[\s*\]|\{\s*\})$/.test(rawCookies)) rawCookies = '';   // ملف فارغ أو [] أو {} = لا توجد كوكيز
 
-    // الكوكيز المحفوظة (أحدث) تتقدّم على المصدر الأصلي، إلا إن غيّرتَ المصدر بنفسك (FB_COOKIE جديد مثلًا)
-    const srcHash = rawCookies ? session.hash(rawCookies) : '';
-    const saved = session.load();
-    const useSaved = !!saved && (!rawCookies || saved.srcHash === srcHash);
-    if (!rawCookies && !useSaved && !credLogin.has()) {
+    const srcHash = rawCookies ? hashText(rawCookies) : '';
+    // آخر كوكيز حيّة سجّلتها اللوحة أحدث من المصدر الأصلي (FB_COOKIE أو الملف) ما دام المصدر لم يتغيّر منذ ذلك التسجيل.
+    // إن غيّرتَ FB_COOKIE أو appstate.json بيدك بعد ذلك فالأولوية لما وضعتَه.
+    const stored = cookieStore.current();
+    const storedMeta = cookieStore.meta();
+    const useStored = !!(stored && validState(stored) && ['panel', 'command', 'file'].includes(storedMeta.source) && (!rawCookies || (storedMeta.srcHash && storedMeta.srcHash === srcHash)));
+    if (!rawCookies && !useStored && !credLogin.has()) {
         log('لا توجد كوكيز: أضف متغير FB_COOKIE أو ضع ملف appstate.json بجانب main.js، أو أضف FB_EMAIL و FB_PASSWORD للدخول ببيانات الحساب', 'error');
         process.exit(1);
     }
     let appState = null;
-    if (!rawCookies && !useSaved) {
+    if (useStored) {
+        appState = stored;
+        log.loader('سأدخل بأحدث كوكيز مسجّلة في لوحة التحكم');
+    } else if (!rawCookies) {
         log.loader('لا توجد كوكيز: سأسجّل الدخول ببيانات الحساب (FB_EMAIL / FB_PASSWORD)');
-    } else if (useSaved) {
-        appState = saved.state;
-        log.loader(`الكوكيز المحفوظة (${saved.origin}) من ${saved.savedAt}`);
     } else {
         try { appState = parseCookies(rawCookies); }
         catch (e) {
@@ -444,22 +430,13 @@ function start() {
             log('مشكلة في الكوكيز: ' + e.message + ' — سأجرّب الدخول ببيانات الحساب', 'warn');
             appState = null;
         }
-        if (saved) log.loader('اكتشفت كوكيز جديدة في المصدر (FB_COOKIE/appstate.json)، سأستعملها بدل المحفوظة');
     }
 
     const ctx = { appPath, fromEnv, srcHash };
     // يرفع الكوكيز المحفوظة إلى GitHub ثم يحدّث FB_COOKIE في Render (إن ضُبط RENDER_API_KEY؛ تحديثه يعيد تشغيل الخدمة)
+    // الكوكيز تبقى داخل موقع البوت فقط: لا رفع إلى GitHub ولا تحديث لـ FB_COOKIE في Render (تحديثه يعيد تشغيل الخدمة)
     async function publishCookies(state) {
-        const out = { pushed: 0, render: 'skipped' };
-        try { out.pushed = Number(await require('./utils/cloudSync').pushChanges()) || 0; } catch (e) { /* تجاهل */ }
-        if (ctx.fromEnv) {                           // الكوكيز ليست من المتغير: لا حاجة لتعديل Render
-            try {
-                const r = await require('./utils/renderEnv').update(state);
-                out.render = r && r.ok ? 'ok' : 'skipped';
-                if (out.render === 'ok') log.loader('تم تحديث FB_COOKIE في Render');
-            } catch (e) { out.render = 'failed'; log('تعذّر تحديث FB_COOKIE في Render: ' + e.message, 'warn'); }
-        }
-        return out;
+        return { pushed: 0, render: 'skipped' };
     }
 
     // يحفظ كوكيز الحساب الحالية كما هي في الجلسة الشغّالة (بدون لصق من المطور): أمر «حفظ كوكيز»
@@ -467,21 +444,29 @@ function start() {
         const api = global.client.api;
         if (!api || typeof api.getAppState !== 'function') throw new Error('البوت غير متصل بفيسبوك الآن');
         const state = api.getAppState();
-        if (!session.valid(state)) throw new Error('تعذّر قراءة كوكيز الجلسة الحالية');
-        session.save(state, 'manual', ctx.srcHash);
+        if (!validState(state)) throw new Error('تعذّر قراءة كوكيز الجلسة الحالية');
+        recordLive(api, ctx, 'command', state);   // تُسجَّل في لوحة التحكم
         const r = await publishCookies(state);
         return { count: state.length, ...r };
     };
 
     // كوكيز جديدة يلصقها المطور (الأمر أو اللوحة): تُحفظ ويعيد البوت الدخول بها
     global.client.applyCookies = (state, origin) => {
-        if (!session.valid(state)) throw new Error('الكوكيز ناقصة: لازم c_user و xs');
-        session.save(state, origin || 'upload', ctx.srcHash);
+        if (!validState(state)) throw new Error('الكوكيز ناقصة: لازم c_user و xs');
+        try { cookieStore.save(state, { source: origin === 'panel' ? 'panel' : (origin === 'file' ? 'file' : 'command'), srcHash: ctx.srcHash }); }
+        catch (e) { log('تعذّر تسجيل الكوكيز في اللوحة: ' + e.message, 'warn'); }
         pendingState = state;
-        session.setProvider(null);                              // لا نسمح للجلسة القديمة بالكتابة فوق الجديدة
         if (wakeUp) { const w = wakeUp; wakeUp = null; w(); }   // كان متوقفًا ينتظر
         else if (dropNow) setTimeout(() => { if (dropNow) dropNow('تجديد الكوكيز يدويًا'); }, 1500); // بعد إرسال رد التأكيد
         publishCookies(state).catch(() => {});
+    };
+
+    // فحص فوري لكوكيز الجلسة الحيّة (زر «افحص الآن» في اللوحة)
+    global.client.checkCookiesNow = () => {
+        const api = global.client.api;
+        if (!api || typeof api.getAppState !== 'function') throw new Error('البوت غير متصل بفيسبوك الآن');
+        cookieStore.touch();
+        return { changed: false, first: false, names: [] };
     };
 
     setInterval(() => {}, 1 << 30); // يمنع انتهاء العملية بصمت

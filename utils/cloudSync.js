@@ -15,6 +15,7 @@ const axios = require('axios');
 const DIR = process.env.SYNC_LOCAL_DIR || path.join(__dirname, '..', 'Heba_DB');
 const API = process.env.SYNC_API_URL || 'https://api.github.com';
 const MAX_FILE = 20 * 1024 * 1024;
+// ملفات لا تُرفع إلى GitHub ولا تُسترجع منه أبدًا (كوكيز الجلسة)
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log('[sync]', ...a);
 
@@ -88,7 +89,6 @@ async function putFile(name, buf) {
 /** يرفع الملفات التي تغيّرت منذ آخر رفع */
 async function pushChanges() {
     if (!enabled() || pushing) return 0;
-    try { require('./session').flushNow(); } catch (e) { /* حفظ أحدث كوكيز قبل الرفع */ }
     pushing = true; let n = 0;
     try {
         if (!ready) { // فشل الاسترجاع عند التشغيل: نعيد المحاولة، وعند النجاح تُنزَّل نسخة GitHub فوق المحلي (المحلي حديث جدًا)

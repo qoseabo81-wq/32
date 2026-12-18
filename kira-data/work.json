@@ -1,0 +1,182 @@
+{
+  "61560244566189": {
+    "level": 2,
+    "xp": 3,
+    "toolLevel": 0,
+    "energy": 25,
+    "lastWork": 1795653303092,
+    "lastEnergyUpdate": 1795653028832,
+    "inventory": [
+      {
+        "name": "فأس",
+        "emoji": "🪓",
+        "quality": "good",
+        "value": 72,
+        "at": 1795648228832
+      },
+      {
+        "name": "خوذة",
+        "emoji": "⛑️",
+        "quality": "excellent",
+        "value": 452,
+        "at": 1795653159071
+      },
+      {
+        "name": "رمح",
+        "emoji": "🏹",
+        "quality": "common",
+        "value": 29,
+        "at": 1795653221646
+      },
+      {
+        "name": "سيف",
+        "emoji": "🗡️",
+        "quality": "common",
+        "value": 56,
+        "at": 1795653303092
+      }
+    ],
+    "totalEarned": 609,
+    "totalWorks": 4
+  },
+  "61595522514650": {
+    "level": 1,
+    "xp": 27,
+    "toolLevel": 0,
+    "energy": 75,
+    "lastWork": 1795680307947,
+    "lastEnergyUpdate": 1795680307947,
+    "inventory": [
+      {
+        "name": "رمح",
+        "emoji": "🏹",
+        "quality": "good",
+        "value": 98,
+        "at": 1795680307947
+      }
+    ],
+    "totalEarned": 98,
+    "totalWorks": 1
+  },
+  "61596031320501": {
+    "level": 1,
+    "xp": 27,
+    "toolLevel": 0,
+    "energy": 75,
+    "lastWork": 1796420313807,
+    "lastEnergyUpdate": 1796420313806,
+    "inventory": [
+      {
+        "name": "فأس",
+        "emoji": "🪓",
+        "quality": "good",
+        "value": 146,
+        "at": 1796420313807
+      }
+    ],
+    "totalEarned": 146,
+    "totalWorks": 1
+  },
+  "61593945846861": {
+    "level": 1,
+    "xp": 17,
+    "toolLevel": 0,
+    "energy": 75,
+    "lastWork": 1796481371430,
+    "lastEnergyUpdate": 1796481371430,
+    "inventory": [
+      {
+        "name": "سيف",
+        "emoji": "🗡️",
+        "quality": "common",
+        "value": 38,
+        "at": 1796481371430
+      }
+    ],
+    "totalEarned": 38,
+    "totalWorks": 1
+  },
+  "61596730751132": {
+    "level": 1,
+    "xp": 17,
+    "toolLevel": 0,
+    "energy": 75,
+    "lastWork": 1796495104017,
+    "lastEnergyUpdate": 1796495104017,
+    "inventory": [
+      {
+        "name": "درع",
+        "emoji": "🛡️",
+        "quality": "common",
+        "value": 55,
+        "at": 1796495104017
+      }
+    ],
+    "totalEarned": 55,
+    "totalWorks": 1
+  },
+  "61589934457318": {
+    "level": 1,
+    "xp": 44,
+    "toolLevel": 0,
+    "energy": 75,
+    "lastWork": 1796499491392,
+    "lastEnergyUpdate": 1796499355398,
+    "inventory": [
+      {
+        "name": "سيف",
+        "emoji": "🗡️",
+        "quality": "good",
+        "value": 91,
+        "at": 1796495155398
+      },
+      {
+        "name": "درع",
+        "emoji": "🛡️",
+        "quality": "common",
+        "value": 31,
+        "at": 1796499491392
+      }
+    ],
+    "totalEarned": 122,
+    "totalWorks": 2
+  },
+  "61596829778414": {
+    "level": 1,
+    "xp": 27,
+    "toolLevel": 0,
+    "energy": 75,
+    "lastWork": 1796506102042,
+    "lastEnergyUpdate": 1796506102042,
+    "inventory": [
+      {
+        "name": "سيف",
+        "emoji": "🗡️",
+        "quality": "good",
+        "value": 95,
+        "at": 1796506102042
+      }
+    ],
+    "totalEarned": 95,
+    "totalWorks": 1
+  },
+  "100073047470832": {
+    "level": 1,
+    "xp": 42,
+    "toolLevel": 0,
+    "energy": 75,
+    "lastWork": 1796506131701,
+    "lastEnergyUpdate": 1796506131701,
+    "inventory": [
+      {
+        "name": "درع",
+        "emoji": "🛡️",
+        "quality": "excellent",
+        "value": 182,
+        "at": 1796506131701
+      }
+    ],
+    "totalEarned": 182,
+    "totalWorks": 1
+  }
+}

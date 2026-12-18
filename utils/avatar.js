@@ -129,18 +129,25 @@ async function getBuf(url, timeout) {
     return Buffer.from(res.data);
 }
 
-/** نسخة كبيرة من Graph (redirect=false يعطي JSON فيه is_silhouette فلا نقبل الصورة الافتراضية الرمادية) */
+/** أكبر نسخة أصلية متاحة من Graph (نطلب 2048 فيرجع أقرب حجم موجود، بدون قص ولا تعديل) */
+const PUBLIC_TOKEN = '6628568379|c1e620fa708a1d5696fb991c1bde5662';
 async function fetchGraph(uid) {
     if (!axios || !/^\d{5,}$/.test(String(uid))) return null;
-    const t = process.env.AVATAR_TOKEN ? `&access_token=${encodeURIComponent(process.env.AVATAR_TOKEN)}` : '';
-    const s = size();
-    try {
-        const res = await axios.get(`https://graph.facebook.com/${uid}/picture?width=${s}&height=${s}&redirect=false${t}`, { timeout: 6000, validateStatus: () => true });
-        const d = res.data && res.data.data;
-        if (res.status !== 200 || !d || !d.url || d.is_silhouette) return null;
-        return await getBuf(d.url);
-    } catch (e) { return null; }
+    for (const tk of [process.env.AVATAR_TOKEN, PUBLIC_TOKEN].filter(Boolean)) {
+        try {
+            const res = await axios.get(`https://graph.facebook.com/${uid}/picture?width=2048&height=2048&redirect=false&access_token=${encodeURIComponent(tk)}`, { timeout: 8000, validateStatus: () => true });
+            const d = res.data && res.data.data;
+            if (res.status !== 200 || !d || !d.url || d.is_silhouette) { debug(uid, 'graph فشل', res.status); continue; }
+            const buf = await getBuf(d.url, 20000);
+            debug(uid, `graph ${d.width}x${d.height}`);
+            return buf;
+        } catch (e) { debug(uid, 'graph خطأ', e.message); }
+    }
+    return null;
 }
+
+/** الصورة الأصلية كما هي (لا صور مصغرة). يرجع null إن تعذّرت */
+const fetchOriginal = uid => fetchGraph(uid);
 
 /**
  * @param {string|null} thumbUrl رابط thumbSrc من getUserInfo (احتياطي)
@@ -176,4 +183,4 @@ async function fetchAvatar(thumbUrl, uid) {
     return out;
 }
 
-module.exports = { fetchAvatar, enhance };
+module.exports = { fetchAvatar, fetchOriginal, enhance };
