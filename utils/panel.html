@@ -47,14 +47,36 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .btn.sm{padding:8px 12px;border-radius:11px;font-size:13px}
 
 /* ───── الهيكل ───── */
-#app{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:0 14px calc(96px + env(safe-area-inset-bottom))}
-.top{position:sticky;top:0;z-index:5;margin:0 -14px 14px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px;
-  background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+.site{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.site .in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:22px 20px 40px;flex:1}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:26px;align-items:start}
+.side{position:sticky;top:84px;display:grid;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px;box-shadow:var(--shadow)}
+.nl{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:transparent;border:0;border-radius:13px;padding:11px 13px;color:var(--mut);font-weight:600;font-size:14.5px;transition:.15s;white-space:nowrap}
+.nl:hover{background:var(--card2);color:var(--txt)}
+.nl.act{background:var(--g);color:#0b0d14}
+.nl.danger:hover{color:var(--bad)}
+.nsep{height:1px;background:var(--line);margin:6px 4px}
+.content{min-width:0}
+.ptitle{margin:0 0 16px;font-size:26px;font-weight:800}
+.foot{border-top:1px solid var(--line);padding:16px 20px;text-align:center;color:var(--mut);font-size:12.5px}
+.subhead{display:none}
+@media (max-width:860px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:16px}
+  .side{position:static;display:flex;overflow-x:auto;gap:6px;padding:8px;border-radius:16px;scrollbar-width:none}
+  .side::-webkit-scrollbar{display:none}
+  .nl{width:auto;flex:none;padding:9px 13px}
+  .nsep{display:none}
+  .ptitle{font-size:22px}
+}
 .avatar{width:42px;height:42px;border-radius:14px;background:var(--g);display:grid;place-items:center;font-weight:800;color:#0b0d14;font-size:18px;flex:none}
 .who{flex:1;min-width:0}
 .who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
-.pill i{width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--mut);font-weight:700;border:1px solid var(--line);border-radius:99px;padding:5px 12px;background:var(--card);flex:none}
+.pill.on{color:var(--ok)}.pill.wait{color:var(--warn)}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--bad)}
 .pill.on i{background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
 .pill.wait i{background:var(--warn)}
 @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
@@ -69,7 +91,8 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .hero small{opacity:.75;font-weight:600}
 .hero .big{font-size:28px;font-weight:800;margin:4px 0 2px;position:relative}
 .hero .sub{position:relative;font-weight:600;opacity:.85}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
 .stat{display:flex;flex-direction:column;gap:10px}
 .chip{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(139,123,255,.16);color:var(--acc);flex:none}
 .chip.c2{background:rgba(76,201,240,.16);color:var(--acc2)}
@@ -100,7 +123,7 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .alert .hint{font-size:13px}
 
 /* ───── قوائم وصفوف ───── */
-.search{position:sticky;top:calc(66px + env(safe-area-inset-top));z-index:4;margin-bottom:10px;display:flex;gap:8px}
+.search{position:sticky;top:calc(70px + env(safe-area-inset-top));z-index:4;margin-bottom:10px;display:flex;gap:8px}
 .search .field{flex:1;display:flex;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:0 14px;gap:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .search .field input{border:0;background:transparent;box-shadow:none;padding:13px 0}
 .search .field:focus-within{border-color:var(--acc)}
@@ -173,14 +196,29 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
 #logbox .t{color:#6b7390;margin-inline-end:8px}
 #logbox .warn{color:var(--warn)}#logbox .error{color:var(--bad)}
 
-/* ───── التنقل السفلي ───── */
-.tabbar{position:fixed;z-index:6;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;display:flex;gap:2px;padding:6px;
-  background:color-mix(in srgb,var(--bg2) 82%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
-.tabbar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;border:0;border-radius:16px;padding:8px 2px;color:var(--mut);font-size:11px;font-weight:600;transition:.15s}
-.tabbar button.act{background:var(--g);color:#0b0d14}
+/* ───── صفحة الحساب ───── */
+.field label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px;font-weight:600}
+.field.pwf input{padding-inline-end:84px}
+.field .eye{position:absolute;inset-inline-end:8px;bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 11px;font-size:12px;color:var(--mut)}
+.ctitle{margin:0;font-size:17px}
+.state{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.state .dot{width:18px;height:18px;border-radius:50%;background:var(--bad);flex:none}
+.state.on .dot{background:var(--ok);animation:pulse 2s infinite}
+.state.wait .dot{background:var(--warn)}
+.state .txt{flex:1;min-width:200px}
+.state .lbl{font-size:34px;font-weight:800;line-height:1.1}
+.state.on .lbl{color:var(--ok)}.state.off .lbl{color:var(--bad)}.state.wait .lbl{color:var(--warn)}
+.state .sub{color:var(--mut);margin-top:4px}
+.errline{direction:ltr;text-align:left;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);word-break:break-word;background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.saved{background:var(--card2);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.saved b{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btnrow .btn{flex:1;min-width:140px}
+.checkres{border-radius:12px;padding:12px 14px;font-weight:700;background:var(--card2)}
+.checkres.on{color:var(--ok);background:rgba(52,211,153,.12)}.checkres.off{color:var(--bad);background:rgba(251,113,133,.12)}
 
 /* ───── إشعارات ونوافذ ───── */
-#toast{position:fixed;z-index:40;left:50%;transform:translate(-50%,20px);bottom:calc(96px + env(safe-area-inset-bottom));background:#1e2233;color:#fff;border:1px solid var(--line);padding:11px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;box-shadow:var(--shadow);max-width:90%;text-align:center;font-size:14px}
+#toast{position:fixed;z-index:40;left:50%;transform:translate(-50%,20px);bottom:calc(28px + env(safe-area-inset-bottom));background:#1e2233;color:#fff;border:1px solid var(--line);padding:11px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;box-shadow:var(--shadow);max-width:90%;text-align:center;font-size:14px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.bad{background:#4a1d28}
 .overlay{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -189,17 +227,23 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
 .box b{font-size:17px}
 .box .acts2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sheet{max-width:560px;border-radius:26px 26px 0 0;text-align:start;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.overlay.bottom{align-items:center;padding:20px}.sheet{border-radius:22px}}
 .sheet .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kv div{background:var(--card2);border-radius:12px;padding:10px 12px}
 .kv small{display:block;color:var(--mut);font-size:11.5px}
 .kv b{font-size:15px;direction:ltr;display:block;text-align:right}
 .tid{direction:ltr;text-align:left;color:var(--mut);font-size:12px}
+/* ───── شاشة الدخول كصفحة موقع ───── */
+.lsite{position:absolute;top:0;inset-inline:0;padding:18px 24px;display:flex;align-items:center;gap:12px;font-weight:800;font-size:17px}
+.lsite .logo{width:38px;height:38px;border-radius:12px;margin:0;box-shadow:none}
+.lsite .logo svg{width:20px;height:20px}
 </style>
 </head>
 <body>
 
 <section id="login">
+  <div class="lsite"><div class="logo" id="logoSm"></div><span>لوحة تحكم البوت</span></div>
   <div class="lcard">
     <div class="logo" id="logoIc"></div>
     <div><h1>لوحة تحكم البوت</h1><p>أدخل كلمة السر للمتابعة</p></div>
@@ -209,12 +253,17 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
   </div>
 </section>
 
-<main id="app" class="hidden">
-  <div class="top">
+<div id="app" class="hidden">
+  <header class="site"><div class="in">
     <div class="avatar" id="avatar">B</div>
-    <div class="who"><b id="title">البوت</b><span class="pill" id="pill"><i></i><span id="pillTxt">جارٍ التحميل</span></span></div>
+    <div class="who"><b id="title">البوت</b><span class="muted">لوحة التحكم</span></div>
+    <span class="pill" id="pill"><i></i><span id="pillTxt">...</span></span>
     <button class="iconbtn" id="logout" aria-label="خروج"></button>
-  </div>
+  </div></header>
+  <div class="wrap"><div class="layout">
+  <nav class="side" id="nav"></nav>
+  <main class="content">
+  <h1 class="ptitle" id="ptitle"></h1>
 
   <!-- الحالة -->
   <section data-page="status" class="stack">
@@ -267,14 +316,51 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
     <p class="note" id="usrNote"></p>
   </section>
 
-  <!-- المزيد -->
-  <section data-page="more" class="hidden">
-    <div class="menu" id="menu"></div>
+  <!-- الحساب -->
+  <section data-page="account" class="hidden stack">
+    <div class="card state off" id="acState">
+      <span class="dot"></span>
+      <div class="txt"><div class="lbl" id="acLabel">...</div><div class="sub" id="acSub"></div></div>
+      <button class="btn ghost" id="acCheck"></button>
+    </div>
+    <div class="checkres hidden" id="acCheckRes"></div>
+    <div class="errline hidden" id="acErrLine"></div>
+    <div class="grid2">
+      <div class="card stack">
+        <h3 class="ctitle">حساب البوت</h3>
+        <div class="saved" id="acSaved"></div>
+        <div class="field"><label for="acIdent">البريد الإلكتروني أو رقم الهاتف</label><input id="acIdent" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com أو 2499XXXXXXXX"></div>
+        <div class="field pwf"><label for="acPass">كلمة السر</label><input id="acPass" type="password" dir="ltr" autocomplete="new-password" placeholder=""><button type="button" class="eye" id="acEye">إظهار</button></div>
+        <div class="err" id="acErr"></div>
+        <div class="btnrow"><button class="btn" id="acSave"></button><button class="btn ghost bad hidden" id="acDel"></button></div>
+      </div>
+      <div class="card stack">
+        <h3 class="ctitle">كيف تعمل هذه الصفحة؟</h3>
+        <div class="muted">أدخل بريد حساب البوت أو رقمه مع كلمة السر، وسيسجّل البوت الدخول بها تلقائيًا. لتغيير الحساب أو كلمة السر عدّل الحقول واضغط حفظ، وسيعيد البوت الدخول فورًا.</div>
+        <div class="muted">عند تعديل البريد/الرقم فقط اترك كلمة السر فارغة لإبقاء المحفوظة.</div>
+        <div class="muted">الرقم يُكتب بالصيغة الدولية بدون + ولا مسافات (مثال: 2499XXXXXXXX).</div>
+        <div class="muted">كلمة «يعمل» تعني أن البوت متصل بفيسبوك ويستقبل الرسائل، و«متوقف» تعني أنه غير متصل أو توقف بعد تكرار فشل الدخول.</div>
+      </div>
+    </div>
+    <p class="note">البيانات تُحفظ داخل مخزن خاص في موقع البوت ولا تُرفع إلى GitHub، وكلمة السر لا تظهر في اللوحة بعد حفظها. إن كان على الحساب تحقق بخطوتين فاستعمل الكوكيز من صفحة «الكوكيز».</p>
+  </section>
+
+  <!-- الإعدادات -->
+  <section data-page="settings" class="hidden stack">
+    <div class="card stack" style="max-width:420px">
+      <h3 class="ctitle">كلمة سر اللوحة</h3>
+      <div class="muted" id="spInfo"></div>
+      <div class="field"><label for="spCur">كلمة السر الحالية</label><input id="spCur" type="password" dir="ltr" autocomplete="current-password"></div>
+      <div class="field"><label for="spNew">كلمة السر الجديدة (8 أحرف فأكثر)</label><input id="spNew" type="password" dir="ltr" autocomplete="new-password"></div>
+      <div class="field"><label for="spConf">تأكيد كلمة السر الجديدة</label><input id="spConf" type="password" dir="ltr" autocomplete="new-password"></div>
+      <div class="err" id="spErr"></div>
+      <button class="btn block" id="spSave"></button>
+    </div>
+    <p class="note">بعد الحفظ تُستعمل هذه الكلمة فقط لفتح اللوحة، ولا حاجة لتغيير أي شيء في إعدادات الاستضافة، وتبقى محفوظة حتى لو غيّرت أو حذفت PANEL_PASSWORD لاحقًا.</p>
   </section>
 
   <!-- الكوكيز -->
   <section data-page="cookies" class="hidden">
-    <div class="subhead"><button class="iconbtn back" aria-label="رجوع"></button><h2>الكوكيز</h2></div>
     <div class="grid" id="ckStats"></div>
     <div class="card stack">
       <div class="muted" id="ckInfo"></div>
@@ -294,7 +380,6 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
 
   <!-- الإحصاءات -->
   <section data-page="stats" class="hidden">
-    <div class="subhead"><button class="iconbtn back" aria-label="رجوع"></button><h2>الإحصاءات</h2></div>
     <div class="grid" id="statTop"></div>
     <h3 class="sec">آخر 14 يومًا</h3>
     <div class="card"><div class="legend"><span><i class="lg1"></i>رسائل</span><span><i class="lg2"></i>أوامر</span></div><div id="chartBox"></div></div>
@@ -309,7 +394,6 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
 
   <!-- الإشعار -->
   <section data-page="bc" class="hidden">
-    <div class="subhead"><button class="iconbtn back" aria-label="رجوع"></button><h2>إشعار لكل المجموعات</h2></div>
     <div class="card stack">
       <div class="field"><textarea id="bcText" maxlength="1000" placeholder="اكتب نص الإشعار هنا"></textarea></div>
       <div class="muted" id="bcInfo"></div>
@@ -320,7 +404,6 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
 
   <!-- صور الأوامر -->
   <section data-page="imgs" class="hidden">
-    <div class="subhead"><button class="iconbtn back" aria-label="رجوع"></button><h2>صور الأوامر</h2></div>
     <div class="stack" id="imgList"></div>
     <p class="note">تُطبَّق الصورة فورًا بدون إعادة تشغيل. الصيغ المقبولة JPG وPNG، وتُصغَّر الصورة الكبيرة تلقائيًا قبل الرفع.</p>
     <input type="file" id="fileIn" accept="image/jpeg,image/png" class="hidden">
@@ -328,21 +411,16 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
 
   <!-- السجل -->
   <section data-page="logs" class="hidden">
-    <div class="subhead"><button class="iconbtn back" aria-label="رجوع"></button><h2>السجل</h2></div>
     <div class="term">
       <div class="tbar"><div class="dots"><i></i><i></i><i></i></div><span class="sp"></span><span class="muted" id="logInfo"></span><button id="clearLogs">مسح</button></div>
       <div id="logbox"></div>
     </div>
   </section>
 
-  <nav class="tabbar" id="tabs">
-    <button data-tab="status" class="act"></button>
-    <button data-tab="cmds"></button>
-    <button data-tab="groups"></button>
-    <button data-tab="users"></button>
-    <button data-tab="more"></button>
-  </nav>
-</main>
+  </main>
+  </div></div>
+  <footer class="foot">لوحة تحكم البوت — تعمل من نفس خادم البوت</footer>
+</div>
 
 <div id="toast"></div>
 
@@ -364,7 +442,9 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
   var NS = 'http://www.w3.org/2000/svg';
   var S = { page: 'status', cmds: [], prefix: '.', filter: 'all', lastLog: 0, timers: [], toastT: 0,
             groups: [], users: [], usersTotal: 0, usersQ: '', usersBusy: false, cur: null, status: null, uploadKey: '', uploadMode: '' };
-  var TAB_OF = { cookies: 'more', stats: 'more', bc: 'more', imgs: 'more', logs: 'more' };
+  var NAV = [['status', 'pulse', 'الحالة'], ['account', 'key', 'حساب البوت'], ['cmds', 'grid', 'الأوامر'], ['groups', 'users', 'المجموعات'], ['users', 'user', 'المستخدمون'],
+             ['stats', 'chart', 'الإحصاءات'], ['bc', 'mega', 'إشعار جماعي'], ['imgs', 'image', 'صور الأوامر'], ['cookies', 'refresh', 'الكوكيز'], ['logs', 'term', 'السجل'], ['settings', 'cog', 'الإعدادات']];
+  var TITLES = {}; NAV.forEach(function (n) { TITLES[n[0]] = n[2]; });
 
   /* ───── أيقونات SVG (بدون أي مكتبة خارجية) ───── */
   var ICONS = {
@@ -392,6 +472,8 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
     trash: [['polyline', '3 6 5 6 21 6'], ['path', 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'], ['path', 'M10 11v6M14 11v6']],
     plus: [['line', { x1: 12, y1: 5, x2: 12, y2: 19 }], ['line', { x1: 5, y1: 12, x2: 19, y2: 12 }]],
     minus: [['line', { x1: 5, y1: 12, x2: 19, y2: 12 }]],
+    key: [['path', 'M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4']],
+    cog: [['circle', { cx: 12, cy: 12, r: 3 }], ['path', 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.21.43.56.78 1 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z']],
     send: [['line', { x1: 22, y1: 2, x2: 11, y2: 13 }], ['polygon', '22 2 15 22 11 13 2 9 22 2']]
   };
   function icon(name) {
@@ -441,8 +523,15 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
   }
 
   /* ───── الدخول ───── */
-  function showLogin() { stopTimers(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pw').value = ''; }
-  function showApp() { $('login').classList.add('hidden'); $('app').classList.remove('hidden'); go(S.page); }
+  function showLogin() { stopTimers(); clearInterval(S.hdrT); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); $('pw').value = ''; }
+  function pageFromHash() { var h = decodeURIComponent((location.hash || '').replace('#', '')); return TITLES[h] ? h : 'status'; }
+  function showApp() {
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    clearInterval(S.hdrT); S.hdrT = setInterval(function () { if (!document.hidden && S.page !== 'status') refreshHeader(); }, 8000);
+    go(pageFromHash());
+  }
+  function refreshHeader() { api('/api/status').then(function (s) { S.status = s; paintHeader(s); }).catch(function () {}); }
+  window.addEventListener('hashchange', function () { if (!$('app').classList.contains('hidden') && pageFromHash() !== S.page) go(pageFromHash()); });
   function doLogin() {
     $('loginErr').textContent = ''; $('loginBtn').disabled = true;
     api('/api/login', { password: $('pw').value }).then(showApp)
@@ -459,20 +548,21 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
   function go(page) {
     S.page = page; stopTimers();
     Array.prototype.forEach.call(document.querySelectorAll('[data-page]'), function (n) { n.classList.toggle('hidden', n.dataset.page !== page); });
-    var tab = TAB_OF[page] || page;
-    Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('act', b.dataset.tab === tab); });
+    Array.prototype.forEach.call($('nav').querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('act', b.dataset.tab === page); });
+    $('ptitle').textContent = TITLES[page] || '';
+    document.title = (TITLES[page] || '') + ' — لوحة تحكم البوت';
+    if (location.hash !== '#' + page) location.hash = page;
     window.scrollTo(0, 0);
     ({
       status: function () { loadStatus(); every(5000, loadStatus); },
       cmds: loadCmds,
       groups: function () { loadGroups(); every(4000, function () { if (S.groupsBusy) loadGroups(); }); },
       users: function () { loadUsers(true); },
-      more: buildMenu, cookies: loadCookies, stats: loadStats, bc: loadBc, imgs: loadImages,
+      account: function () { loadAccount(); every(4000, loadAccount); }, cookies: loadCookies, settings: loadSettings, stats: loadStats, bc: loadBc, imgs: loadImages,
       logs: function () { loadLogs(); every(3000, loadLogs); }
     })[page]();
   }
-  $('tabs').onclick = function (e) { var b = e.target.closest('button'); if (b && b.dataset.tab) go(b.dataset.tab); };
-  Array.prototype.forEach.call(document.querySelectorAll('.back'), function (b) { put(b, 'back'); b.onclick = function () { go('more'); }; });
+  $('nav').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.tab) go(b.dataset.tab); else if (b.dataset.act === 'restart') doRestart(); };
 
   /* ───── الحالة ───── */
   function fmtUptime(ms) {
@@ -484,7 +574,12 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
     var c = el('div', 'card stat'); c.appendChild(chipOf(ico, cls)); c.appendChild(el('div', 'k', label));
     var v = el('div', 'v', value); if (unit) v.appendChild(el('small', '', unit)); c.appendChild(v); return c;
   }
-  var CONN_TXT = { online: ['متصل الآن', 'يعمل بشكل طبيعي', ' on'], connecting: ['جارٍ الاتصال', 'جارٍ الاتصال بفيسبوك', ' wait'], offline: ['غير متصل', 'غير متصل بفيسبوك', ''], stopped: ['متوقف', 'توقف عن إعادة المحاولة', ''] };
+  var CONN_TXT = { online: ['يعمل', 'يعمل بشكل طبيعي', ' on'], connecting: ['جارٍ الاتصال', 'جارٍ الاتصال بفيسبوك', ' wait'], offline: ['متوقف', 'غير متصل بفيسبوك', ''], stopped: ['متوقف', 'توقف عن إعادة المحاولة', ''] };
+  function paintHeader(s) {
+    var name = s.name || 'البوت', ct = CONN_TXT[s.conn] || CONN_TXT.offline;
+    $('title').textContent = name; $('avatar').textContent = firstChar(name, 'B');
+    $('pill').className = 'pill' + ct[2]; $('pillTxt').textContent = ct[0];
+  }
   function renderAlert(a) {
     var box = $('alert');
     $('ckBox').classList.toggle('hidden', !(a && a.cookie));
@@ -495,14 +590,17 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
     if (a.text) box.appendChild(el('div', 'why', a.text));
     if (a.minutes) box.appendChild(el('div', 'muted', 'قبل ' + a.minutes + ' دقيقة'));
     if (a.cookie) box.appendChild(el('div', 'hint', 'قد تكون كوكيز الحساب انتهت أو طلب فيسبوك تحققًا. ادخل فيسبوك من متصفحك للتأكد أن الحساب سليم، ثم الصق الكوكيز الجديدة في المربع أدناه (أو غيّر FB_COOKIE في Render).'));
-    if (a.level === 'bad') { var b = el('button', 'btn sm ghost'); put(b, 'refresh', 'إعادة تشغيل الخدمة'); b.onclick = doRestart; box.appendChild(b); }
+    if (a.level === 'bad') {
+      var row = el('div', 'acts'), b = el('button', 'btn sm ghost'), b2 = el('button', 'btn sm');
+      put(b, 'refresh', 'إعادة تشغيل الخدمة'); b.onclick = doRestart; put(b2, 'key', 'حساب البوت'); b2.onclick = function () { go('account'); };
+      row.appendChild(b2); row.appendChild(b); box.appendChild(row);
+    }
   }
   function loadStatus() {
     api('/api/status').then(function (s) {
       S.status = s;
-      var name = s.name || 'البوت', ct = CONN_TXT[s.conn] || CONN_TXT.offline;
-      $('title').textContent = name; $('avatar').textContent = firstChar(name, 'B');
-      $('pill').className = 'pill' + ct[2]; $('pillTxt').textContent = ct[0];
+      var ct = CONN_TXT[s.conn] || CONN_TXT.offline;
+      paintHeader(s);
       $('heroState').textContent = ct[1];
       $('heroUp').textContent = s.startedAt ? 'مدة تشغيل الخدمة: ' + fmtUptime(s.now - s.startedAt) : '';
       renderAlert(s.alert);
@@ -671,23 +769,6 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
   };
 
   /* ───── المزيد ───── */
-  function buildMenu() {
-    var box = $('menu'); box.textContent = '';
-    [['cookies', 'refresh', 'c2', 'الكوكيز', 'أحدث كوكيز الجلسة وتحديثها'],
-     ['stats', 'chart', '', 'الإحصاءات', 'أكثر الأوامر والمجموعات والمستخدمين نشاطًا'],
-     ['bc', 'mega', 'c2', 'إشعار لكل المجموعات', 'أرسل رسالة واحدة لكل المجموعات'],
-     ['imgs', 'image', 'c3', 'صور الأوامر', 'غيّر صور الصفع والطلاق والمستوى'],
-     ['logs', 'term', 'c4', 'السجل المباشر', 'آخر ما كتبه البوت في السجل'],
-     ['restart', 'refresh', 'c5', 'إعادة تشغيل الخدمة', 'يعيد تشغيل البوت ويسجّل دخوله من جديد']
-    ].forEach(function (m) {
-      var b = el('button', 'mrow' + (m[0] === 'restart' ? ' danger' : '')), info = el('div', 'info');
-      info.appendChild(el('b', '', m[3])); info.appendChild(el('span', '', m[4]));
-      b.appendChild(chipOf(m[1], m[2])); b.appendChild(info);
-      b.onclick = function () { if (m[0] === 'restart') doRestart(); else go(m[0]); };
-      box.appendChild(b);
-    });
-  }
-
   /* ───── الإحصاءات ───── */
   function barList(box, rows, empty) {
     box.textContent = '';
@@ -837,6 +918,87 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
       .catch(function (e) { toast(e.message, true); });
   };
 
+  /* ───── حساب البوت ───── */
+  function renderAccount(a) {
+    S.acct = a;
+    var cls = a.online ? 'on' : (a.conn === 'connecting' ? 'wait' : 'off');
+    $('acState').className = 'card state ' + cls;
+    $('acLabel').textContent = a.label;
+    $('acSub').textContent = a.online ? 'البوت متصل بفيسبوك ويستقبل الرسائل' + (a.since ? ' — منذ ' + fmtUptime(a.now - a.since) : '')
+      : (a.conn === 'connecting' ? 'جارٍ تسجيل الدخول إلى فيسبوك...' : 'البوت غير متصل بفيسبوك' + (a.since ? ' — منذ ' + fmtUptime(a.now - a.since) : ''));
+    var ev = $('acErrLine'); ev.textContent = a.error || ''; ev.classList.toggle('hidden', !a.error);
+    var sv = $('acSaved'); sv.textContent = '';
+    if (a.has) { sv.appendChild(document.createTextNode('الحساب المحفوظ: ')); sv.appendChild(el('b', '', a.ident)); sv.appendChild(document.createTextNode(' — كلمة السر محفوظة • آخر تعديل ' + ago(a.updatedAt))); }
+    else sv.textContent = a.envHas ? 'لا يوجد حساب محفوظ هنا، ويُستعمل الحساب المضبوط في متغيرات الاستضافة. أضف حسابًا لاستبداله.' : 'لا يوجد حساب محفوظ بعد.';
+    if (!S.acDirty) $('acIdent').value = a.ident || '';
+    $('acPass').placeholder = a.hasPassword ? '•••••••• (محفوظة — اتركها فارغة لإبقائها)' : 'كلمة سر الحساب';
+    put($('acSave'), 'key', a.has ? 'حفظ التعديلات وإعادة الدخول' : 'حفظ وتسجيل الدخول');
+    $('acDel').classList.toggle('hidden', !a.has);
+    // شارة الرأس تتبع نفس الحالة
+    paintHeader({ name: S.status && S.status.name, conn: a.conn });
+  }
+  function loadAccount() { api('/api/account').then(renderAccount).catch(function () {}); }
+  $('acIdent').oninput = $('acPass').oninput = function () { S.acDirty = true; $('acErr').textContent = ''; };
+  $('acEye').onclick = function () { var h = $('acPass').type === 'password'; $('acPass').type = h ? 'text' : 'password'; this.textContent = h ? 'إخفاء' : 'إظهار'; };
+  function saveAccount() {
+    var ident = $('acIdent').value.trim(), pw = $('acPass').value, a = S.acct || {};
+    $('acErr').textContent = '';
+    if (!ident) { $('acErr').textContent = 'اكتب البريد الإلكتروني أو رقم الهاتف'; return; }
+    if (!pw && !a.hasPassword) { $('acErr').textContent = 'اكتب كلمة السر'; return; }
+    function send() {
+      $('acSave').disabled = true;
+      api('/api/account', { ident: ident, password: pw }).then(function (r) {
+        S.acDirty = false; $('acPass').value = ''; $('acPass').type = 'password'; $('acEye').textContent = 'إظهار';
+        toast('تم الحفظ، جارٍ تسجيل دخول البوت...'); renderAccount(r);
+        $('acCheckRes').classList.add('hidden');
+      }).catch(function (e) { $('acErr').textContent = e.message; })
+        .then(function () { $('acSave').disabled = false; });
+    }
+    if (a.has) ask('تعديل حساب البوت؟', 'سيعيد البوت تسجيل الدخول بالبيانات الجديدة خلال ثوانٍ.', 'حفظ').then(function (y) { if (y) send(); });
+    else send();
+  }
+  $('acSave').onclick = saveAccount;
+  $('acPass').onkeydown = $('acIdent').onkeydown = function (e) { if (e.key === 'Enter') saveAccount(); };
+  put($('acDel'), 'trash', 'حذف بيانات الحساب');
+  $('acDel').onclick = function () {
+    ask('حذف بيانات الحساب؟', 'تُحذف البيانات المحفوظة فقط، ويبقى البوت متصلًا بجلسته الحالية حتى ينقطع.', 'حذف', true).then(function (y) {
+      if (!y) return;
+      api('/api/account/delete', {}).then(function (r) { S.acDirty = false; $('acIdent').value = ''; toast('تم حذف بيانات الحساب'); renderAccount(r); }).catch(function (e) { toast(e.message, true); });
+    });
+  };
+  put($('acCheck'), 'pulse', 'تحقق من عمل البوت');
+  $('acCheck').onclick = function () {
+    var b = this, box = $('acCheckRes'); b.disabled = true;
+    api('/api/account/check', {}).then(function (r) {
+      renderAccount(r);
+      box.className = 'checkres ' + (r.running ? 'on' : 'off');
+      box.textContent = r.running ? '✔ البوت يعمل ومتصل بفيسبوك الآن' : (r.conn === 'connecting' ? '… البوت يحاول الاتصال الآن' : '✖ البوت متوقف وغير متصل بفيسبوك');
+    }).catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
+  };
+
+  /* ───── إعدادات اللوحة: كلمة السر ───── */
+  function loadSettings() {
+    api('/api/panel-password').then(function (r) {
+      $('spInfo').textContent = r.custom
+        ? 'كلمة سر مخصّصة محفوظة من اللوحة' + (r.updatedAt ? ' — آخر تغيير ' + ago(r.updatedAt) : '') + '.'
+        : (r.envSet ? 'تُستعمل الآن كلمة السر المضبوطة في إعدادات الاستضافة. احفظ كلمة جديدة هنا لتحل محلها.' : 'لا توجد كلمة سر مخصّصة بعد.');
+    }).catch(function () {});
+  }
+  put($('spSave'), 'key', 'حفظ كلمة السر الجديدة');
+  $('spSave').onclick = function () {
+    var cur = $('spCur').value, nw = $('spNew').value, conf = $('spConf').value;
+    $('spErr').textContent = '';
+    if (!cur) { $('spErr').textContent = 'اكتب كلمة السر الحالية'; return; }
+    if (nw.length < 8) { $('spErr').textContent = 'كلمة السر الجديدة يجب أن تكون 8 أحرف فأكثر'; return; }
+    if (nw !== conf) { $('spErr').textContent = 'كلمة السر الجديدة غير متطابقة مع التأكيد'; return; }
+    var b = $('spSave'); b.disabled = true;
+    api('/api/panel-password', { current: cur, newPassword: nw }).then(function () {
+      $('spCur').value = ''; $('spNew').value = ''; $('spConf').value = '';
+      toast('تم تغيير كلمة السر'); loadSettings();
+    }).catch(function (e) { $('spErr').textContent = e.message; })
+      .then(function () { b.disabled = false; });
+  };
+
   /* ───── السجل ───── */
   function loadLogs() {
     api('/api/logs?since=' + S.lastLog).then(function (r) {
@@ -858,8 +1020,10 @@ h3.sec{margin:16px 2px 8px;font-size:14px;color:var(--mut);font-weight:700}
   $('logoIc').appendChild(icon('bot'));
   put($('logout'), 'out');
   [['cmdSearch', 'q'], ['grpSearch', 'gq'], ['usrSearch', 'uq']].forEach(function (p) { $(p[0]).insertBefore(icon('search'), $(p[1])); });
-  var tabIcons = { status: ['pulse', 'الحالة'], cmds: ['grid', 'الأوامر'], groups: ['users', 'المجموعات'], users: ['user', 'المستخدمون'], more: ['dots', 'المزيد'] };
-  Array.prototype.forEach.call($('tabs').children, function (b) { put(b, tabIcons[b.dataset.tab][0], tabIcons[b.dataset.tab][1]); });
+  $('logoSm').appendChild(icon('bot'));
+  NAV.forEach(function (n) { var b = el('button', 'nl'); b.dataset.tab = n[0]; put(b, n[1], n[2]); $('nav').appendChild(b); });
+  $('nav').appendChild(el('div', 'nsep'));
+  var rb = el('button', 'nl danger'); rb.dataset.act = 'restart'; put(rb, 'refresh', 'إعادة تشغيل الخدمة'); $('nav').appendChild(rb);
   api('/api/status').then(function () { showApp(); }).catch(function () { showLogin(); });
 })();
 </script>

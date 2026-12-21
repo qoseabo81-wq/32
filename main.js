@@ -31,7 +31,8 @@ const helpers = require('./utils/helpers');
 const power = require('./utils/power');
 const { parseCookies } = require('./utils/cookies');
 const cookieStore = require('./utils/cookieStore'); // سجل كوكيز الجلسة الذي تعرضه لوحة التحكم
-const credLogin = require('./utils/credLogin'); // دخول احتياطي ببيانات الحساب (FB_EMAIL / FB_PASSWORD)
+const credLogin = require('./utils/credLogin'); // دخول ببيانات الحساب (من لوحة التحكم أو FB_EMAIL / FB_PASSWORD)
+const account = require('./utils/account');     // البريد/الرقم وكلمة السر المحفوظة من اللوحة
 const hashText = t => require('crypto').createHash('sha1').update(String(t == null ? '' : t)).digest('hex');
 const validState = st => Array.isArray(st) && ['c_user', 'xs'].every(n => st.some(c => c && (c.key || c.name) === n && String(c.value || '').trim() !== ''));
 const autoLeave = require('./utils/autoLeave'); // مغادرة مجموعات «طلبات المراسلة» تلقائيًا
@@ -234,6 +235,7 @@ function loginOnce(login, appState) {
 
 /* تبديل الكوكيز يدويًا (أمر رفع كوكيز / لوحة التحكم) */
 let pendingState = null;   // كوكيز جديدة بانتظار تسجيل الدخول بها
+let pendingCreds = false;  // حساب (بريد/رقم + كلمة سر) جديد من اللوحة بانتظار الدخول به
 let wakeUp = null;         // يوقظ الحلقة إن كانت متوقفة تنتظر كوكيز
 let dropNow = null;        // يقطع الاتصال الحالي ليعيد الدخول بالكوكيز الجديدة
 
@@ -319,13 +321,30 @@ async function runWithAutoReconnect(appState, ctx) {
     const login = findFCA();
     let failures = 0;
     let delay = MIN_DELAY;
-    const CRED_MAX = num('FB_LOGIN_MAX_TRIES', 2);   // محاولات الدخول ببيانات الحساب لكل تشغيل (لحماية الحساب)
+    // محاولات الدخول ببيانات الحساب: 0 (الافتراضي) = بلا حد، يعيد المحاولة حتى تظهر كوكيز xs ويفتح الحساب.
+    // لتحديدها ضع FB_LOGIN_MAX_TRIES=رقم، ولتبطيء المحاولات CRED_RETRY_MAX_MS (أقصى انتظار بين محاولتين، الافتراضي دقيقة)
+    const CRED_MAX = num('FB_LOGIN_MAX_TRIES', 0);
+    const CRED_CAP = Math.min(MAX_DELAY, Math.max(MIN_DELAY, num('CRED_RETRY_MAX_MS', 60000)));
+    const credForever = () => CRED_MAX === 0 && !appState && credLogin.has();
     let credTries = 0;
     let api = null;       // الجلسة الحالية: تُعاد المزامنة عليها بدل فتح جلسة جديدة
     let resyncs = 0;      // مرات إعادة المزامنة المتتالية على نفس الجلسة
     const MAX_RESYNC = num('RESYNC_MAX', 5);
 
     for (;;) {
+        if (pendingCreds) {                          // حساب جديد من لوحة التحكم: يُستعمل بدل الكوكيز القديمة
+            pendingCreds = false; pendingState = null;
+            appState = null; credTries = 0;
+            failures = 0; delay = MIN_DELAY;
+            api = null; resyncs = 0;
+            log.loader('تم استلام بيانات حساب جديدة من اللوحة، جارٍ الدخول بها...');
+        }
+        if (!appState && !pendingState && !credLogin.has()) {   // لا كوكيز ولا حساب: انتظر اللوحة بدل إغلاق العملية
+            log('لا توجد كوكيز أو بيانات حساب: أضف بريد/رقم البوت وكلمة السر من لوحة التحكم (صفحة الحساب).', 'error');
+            await new Promise(r => { wakeUp = r; });
+            wakeUp = null;
+            continue;
+        }
         if (pendingState) {                          // كوكيز جديدة وصلت (أمر رفع كوكيز أو اللوحة)
             appState = pendingState; pendingState = null;
             failures = 0; delay = MIN_DELAY;
@@ -341,14 +360,23 @@ async function runWithAutoReconnect(appState, ctx) {
             } else {
                 log.loader('جارٍ تسجيل الدخول إلى فيسبوك...');
                 if (appState) api = await loginOnce(login, appState);
-                else { credTries++; log.loader(`الدخول ببيانات الحساب (محاولة ${credTries}/${CRED_MAX})...`); api = await credLogin.login(login, { timeout: LOGIN_TIMEOUT * 2, log }); }
+                else { credTries++; log.loader(`الدخول ببيانات الحساب لإنشاء كوكيز xs (محاولة ${credTries}${CRED_MAX ? '/' + CRED_MAX : ''})...`); api = await credLogin.login(login, { timeout: LOGIN_TIMEOUT * 2, log });
+                    let st0 = null; try { st0 = api.getAppState(); } catch (e) { /* تجاهل */ }
+                    if (!validState(st0)) { api = null; throw new Error('تم الدخول لكن كوكيز xs لم تُنشأ بعد، سأعيد المحاولة'); }
+                }
                 setupSession(api, ctx);
                 // دخول ببيانات الحساب: احتفظ بالجلسة في الذاكرة فقط حتى لا تُستعمل كلمة السر مرة أخرى
-                if (!appState) { try { const st = api.getAppState(); if (validState(st)) appState = st; } catch (e) { /* تجاهل */ } }
+                // وتُحفظ الكوكيز في مخزن اللوحة الخاص (لا يُرفع إلى GitHub) فلا تُستعمل كلمة السر عند كل إعادة تشغيل
+                if (!appState) {
+                    try {
+                        const st = api.getAppState();
+                        if (validState(st)) { appState = st; cookieStore.save(st, { source: 'panel', srcHash: ctx.srcHash }); }
+                    } catch (e) { /* تجاهل */ }
+                }
                 global.client.logins = (global.client.logins || 0) + 1;
             }
             global.client.connectedAt = Date.now();                          // لأمر «حالة»
-            const drop = pendingState ? 'تجديد الكوكيز يدويًا' : await listenUntilDrop(api);
+            const drop = (pendingState || pendingCreds) ? 'تجديد بيانات الدخول يدويًا' : await listenUntilDrop(api);
             problem = errMsg(drop);
             counted = FATAL.test(problem);          // انقطاع عابر لا يُحسب، أما خطأ الجلسة فيُحسب
         } catch (e) {
@@ -362,26 +390,38 @@ async function runWithAutoReconnect(appState, ctx) {
 
         // انقطاع عابر: أعد المزامنة على نفس الجلسة. خطأ الجلسة أو تكرار الانقطاع: ادخل من جديد بنفس الكوكيز
         if (Date.now() - startedAt > STABLE_MS) resyncs = 0;
-        if (api && !counted && !pendingState && resyncs < MAX_RESYNC) resyncs++;
+        if (api && !counted && !pendingState && !pendingCreds && resyncs < MAX_RESYNC) resyncs++;
         else {
-            if (api && !pendingState) counted = true;
+            if (api && !pendingState && !pendingCreds) counted = true;
             api = null; resyncs = 0;
         }
         if (counted) failures++;
 
-        if (!appState && credTries >= CRED_MAX) failures = MAX_FAILURES;
+        // كوكيز الحساب انتهت (تكرر فشلها) وتوجد بيانات حساب: ننشئ كوكيز جديدة ببيانات الحساب بدل التوقف
+        if (appState && !api && failures >= 2 && credLogin.has() && !pendingState && CRED_MAX === 0) {
+            log('الكوكيز الحالية لا تعمل، سأنشئ كوكيز xs جديدة ببيانات الحساب...', 'warn');
+            appState = null; credTries = 0; failures = 0; delay = MIN_DELAY;
+        }
+        if (!appState && CRED_MAX > 0 && credTries >= CRED_MAX && !pendingCreds) failures = MAX_FAILURES;
+        if (credForever()) failures = Math.min(failures, MAX_FAILURES - 1);   // لا نتوقف أبدًا ما دام الحساب لم يفتح
 
         if (failures >= MAX_FAILURES) {
             // لا نغلق العملية (حتى تبقى اللوحة شغّالة ويمكنك إرسال كوكيز جديدة منها)، فقط ننتظر
             log(`تكرر الفشل ${failures} مرات متتالية، أوقفت المحاولة. جدّد الكوكيز من لوحة التحكم (أو غيّر FB_COOKIE).`, 'error');
-            if (!pendingState) await new Promise(r => { wakeUp = r; });
+            if (!pendingState && !pendingCreds) await new Promise(r => { wakeUp = r; });
             wakeUp = null;
             continue;
         }
-        if (pendingState) continue;                  // وصلت كوكيز جديدة أثناء الانقطاع: ادخل بها فورًا
+        if (pendingState || pendingCreds) continue;  // وصلت كوكيز/حساب جديد أثناء الانقطاع: ادخل به فورًا
+        if (credForever()) {                         // إنشاء xs: إعادة فورية بلا انتظار (CRED_RETRY_MS لإضافة انتظار إن أردت)
+            const wait = Date.now() - startedAt < 300 ? 300 : num('CRED_RETRY_MS', 0);   // 300ms فقط إن فشل فورًا حتى لا يدور المعالج بلا توقف
+            log.loader('إعادة محاولة إنشاء كوكيز xs فورًا...');
+            if (wait) await sleep(wait);
+            continue;
+        }
         log.loader(`إعادة المحاولة بعد ${Math.round(delay / 1000)} ثانية (فشل متتالٍ: ${failures}/${MAX_FAILURES})`);
         await sleep(delay);
-        delay = Math.min(delay * 2, MAX_DELAY);
+        delay = Math.min(delay * 2, credForever() ? CRED_CAP : MAX_DELAY);
     }
 }
 
@@ -412,8 +452,11 @@ function start() {
     // إن غيّرتَ FB_COOKIE أو appstate.json بيدك بعد ذلك فالأولوية لما وضعتَه.
     const stored = cookieStore.current();
     const storedMeta = cookieStore.meta();
-    const useStored = !!(stored && validState(stored) && ['panel', 'command', 'file'].includes(storedMeta.source) && (!rawCookies || (storedMeta.srcHash && storedMeta.srcHash === srcHash)));
-    if (!rawCookies && !useStored && !credLogin.has()) {
+    // حساب أضافه/عدّله المطور من اللوحة بعد آخر كوكيز مسجّلة: له الأولوية (الأحدث يفوز)
+    const credsNewer = account.has() && account.updatedAt() > (storedMeta.updatedAt || 0);
+    if (credsNewer) rawCookies = '';
+    const useStored = !credsNewer && !!(stored && validState(stored) && ['panel', 'command', 'file'].includes(storedMeta.source) && (!rawCookies || (storedMeta.srcHash && storedMeta.srcHash === srcHash)));
+    if (!rawCookies && !useStored && !credLogin.has() && !panel.enabled) {
         log('لا توجد كوكيز: أضف متغير FB_COOKIE أو ضع ملف appstate.json بجانب main.js، أو أضف FB_EMAIL و FB_PASSWORD للدخول ببيانات الحساب', 'error');
         process.exit(1);
     }
@@ -422,7 +465,7 @@ function start() {
         appState = stored;
         log.loader('سأدخل بأحدث كوكيز مسجّلة في لوحة التحكم');
     } else if (!rawCookies) {
-        log.loader('لا توجد كوكيز: سأسجّل الدخول ببيانات الحساب (FB_EMAIL / FB_PASSWORD)');
+        log.loader('لا توجد كوكيز: سأسجّل الدخول ببيانات الحساب المحفوظة (لوحة التحكم أو FB_EMAIL / FB_PASSWORD)');
     } else {
         try { appState = parseCookies(rawCookies); }
         catch (e) {
@@ -459,6 +502,13 @@ function start() {
         if (wakeUp) { const w = wakeUp; wakeUp = null; w(); }   // كان متوقفًا ينتظر
         else if (dropNow) setTimeout(() => { if (dropNow) dropNow('تجديد الكوكيز يدويًا'); }, 1500); // بعد إرسال رد التأكيد
         publishCookies(state).catch(() => {});
+    };
+
+    // حساب جديد/معدّل من اللوحة (بريد أو رقم + كلمة سر): يعيد البوت الدخول به
+    global.client.applyAccount = () => {
+        pendingCreds = true;
+        if (wakeUp) { const w = wakeUp; wakeUp = null; w(); }   // كان متوقفًا ينتظر
+        else if (dropNow) setTimeout(() => { if (dropNow) dropNow('تجديد بيانات الدخول يدويًا'); }, 1500);
     };
 
     // فحص فوري لكوكيز الجلسة الحيّة (زر «افحص الآن» في اللوحة)

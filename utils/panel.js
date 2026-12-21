@@ -14,14 +14,18 @@ const path = require('path');
 const util = require('util');
 const crypto = require('crypto');
 const data = require('./panelData');
+const account = require('./account');
+const panelAuth = require('./panelAuth'); // كلمة سر اللوحة القابلة للتغيير من داخلها
 
-const PASSWORD = process.env.PANEL_PASSWORD || '';
-const ENABLED = PASSWORD.length >= 8;
+const envPassword = () => process.env.PANEL_PASSWORD || '';
+// أول تفعيل عبر PANEL_PASSWORD في الاستضافة (8 أحرف فأكثر)، وإلا فكلمة سر محفوظة من اللوحة نفسها (لها الأولوية الدائمة)
+const ENABLED = () => panelAuth.has() || envPassword().length >= 8;
 const PAGE = path.join(__dirname, 'panel.html');
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
-const SECRET = crypto.createHash('sha256').update('kira-panel:' + PASSWORD).digest();
+// مفتاح توقيع الجلسات: مشتق من كلمة السر المحفوظة إن وُجدت، وإلا من PANEL_PASSWORD. يتغيّر عند تغيير كلمة السر فتُسجَّل كل الجلسات القديمة خروجًا تلقائيًا
+const currentSecret = () => panelAuth.secretBuffer() || crypto.createHash('sha256').update('kira-panel:' + envPassword()).digest();
 
-if (PASSWORD && !ENABLED) console.log('panel: PANEL_PASSWORD أقصر من 8 أحرف، اللوحة معطّلة');
+if (envPassword() && envPassword().length < 8 && !panelAuth.has()) console.log('panel: PANEL_PASSWORD أقصر من 8 أحرف، اللوحة معطّلة حتى تضبط كلمة سر 8 أحرف فأكثر');
 
 /* ─────────── حالة الاتصال (تُستنتج من سطور سجل main.js) ─────────── */
 const conn = { state: 'connecting', since: Date.now(), lastDrop: null };
@@ -35,6 +39,8 @@ function trackConn(text) {
     else if (/لا توجد كوكيز|مشكلة في الكوكيز/.test(text)) { conn.state = 'stopped'; conn.lastDrop = { t: Date.now(), text: text.slice(0, 200) }; }
     else if (/جارٍ تسجيل الدخول إلى فيسبوك/.test(text) && conn.state !== 'online') conn.state = 'connecting';
 }
+/** كلمة الحالة المعروضة في اللوحة: يعمل / متوقف (وجارٍ الاتصال أثناء الدخول) */
+const stateLabel = () => (conn.state === 'online' ? 'يعمل' : (conn.state === 'connecting' ? 'جارٍ الاتصال' : 'متوقف'));
 const COOKIE_WORDS = /checkpoint|login-approval|not logged in|incorrect|expired|invalid|blocked|كوكيز|تحقق/i;
 
 function buildAlert() {
@@ -61,7 +67,7 @@ let logId = 0;
 const ANSI = /\u001b\[[0-9;]*m/g;
 
 function installLogCapture() {
-    if (!ENABLED || console.__panelCapture) return;
+    if (!ENABLED() || console.__panelCapture) return;
     console.__panelCapture = true;
     for (const level of ['log', 'warn', 'error']) {
         const orig = console[level].bind(console);
@@ -80,16 +86,21 @@ function installLogCapture() {
 installLogCapture();
 
 /* ─────────── خطافات يستدعيها main.js (تعمل فقط حين تكون اللوحة مفعّلة) ─────────── */
-const isDisabled = name => ENABLED && data.disabled.has(String(name).toLowerCase());
-const isBanned = id => ENABLED && data.banned.has(String(id));
-function noteMessage(threadID) { if (ENABLED) data.noteMessage(threadID); }
-function noteCommand(name, threadID, userID) { if (ENABLED) data.noteCommand(name, threadID, userID); }
+const isDisabled = name => ENABLED() && data.disabled.has(String(name).toLowerCase());
+const isBanned = id => ENABLED() && data.banned.has(String(id));
+function noteMessage(threadID) { if (ENABLED()) data.noteMessage(threadID); }
+function noteCommand(name, threadID, userID) { if (ENABLED()) data.noteCommand(name, threadID, userID); }
 
 /* ─────────── الجلسات وكلمة السر ─────────── */
 const sha = s => crypto.createHash('sha256').update(String(s)).digest();
-const sign = s => crypto.createHmac('sha256', SECRET).update(s).digest('base64url');
+const sign = s => crypto.createHmac('sha256', currentSecret()).update(s).digest('base64url');
 const safeEq = (a, b) => { const A = Buffer.from(a), B = Buffer.from(b); return A.length === B.length && crypto.timingSafeEqual(A, B); };
-const passwordOk = input => crypto.timingSafeEqual(sha(input), sha(PASSWORD));
+/** يتحقق أولًا من كلمة السر المحفوظة من اللوحة إن وُجدت، وإلا من PANEL_PASSWORD */
+function passwordOk(input) {
+    if (panelAuth.has()) return panelAuth.verify(input);
+    const pw = envPassword();
+    return typeof input === 'string' && crypto.timingSafeEqual(sha(input), sha(pw));
+}
 
 function makeToken() { const exp = String(Date.now() + SESSION_MS); return `${exp}.${sign(exp)}`; }
 function validToken(tok) {
@@ -198,6 +209,19 @@ function restartSoon() {
     setTimeout(() => process.kill(process.pid, 'SIGTERM'), 700);
 }
 
+/* ─────────── حساب البوت ─────────── */
+let lastAccountApply = 0;
+function accountInfo() {
+    const m = account.meta();
+    const envHas = !!((process.env.FB_EMAIL || process.env.FB_PHONE) && process.env.FB_PASSWORD);
+    const drop = conn.lastDrop;
+    return {
+        has: !!m.has, ident: m.has ? m.ident : '', hasPassword: !!m.has, updatedAt: m.has ? m.updatedAt : 0, envHas,
+        conn: conn.state, online: conn.state === 'online', label: stateLabel(), since: conn.since,
+        error: conn.state === 'online' ? '' : (drop ? drop.text : ''), now: Date.now()
+    };
+}
+
 /* ─────────── المسارات ─────────── */
 const USER_ID = /^\d{5,25}$/;
 const THREAD_ID = /^\d{5,25}$/;
@@ -236,7 +260,7 @@ async function route(req, res, p, url) {
         let usersN = null;
         try { usersN = require('./db/users').all().length; } catch (e) { /* تجاهل */ }
         return json(res, 200, {
-            online: conn.state === 'online', conn: conn.state, botID, name: (global.config && global.config.BOTNAME) || '',
+            online: conn.state === 'online', conn: conn.state, label: stateLabel(), botID, name: (global.config && global.config.BOTNAME) || '',
             startedAt: c.startedAt || null, now: Date.now(), alert: buildAlert(),
             commands: c.commands ? c.commands.size : 0, disabled: data.disabled.size, banned: data.banned.size,
             power, users: usersN, groups: data.groupCount(),
@@ -364,6 +388,51 @@ async function route(req, res, p, url) {
         catch (e) { return json(res, 400, { error: e.message }); }
     }
 
+    /* ── كلمة سر اللوحة: تُغيَّر من هنا بدل إعدادات الاستضافة (تحتاج الدخول بالكلمة الحالية) ── */
+    if (req.method === 'GET' && p === '/api/panel-password') {
+        return json(res, 200, { custom: panelAuth.has(), updatedAt: panelAuth.updatedAt(), envSet: !!envPassword() });
+    }
+    if (post && p === '/api/panel-password') {
+        const body = await readBody(req);
+        const cur = body && typeof body.current === 'string' ? body.current : '';
+        const nw = body && typeof body.newPassword === 'string' ? body.newPassword : '';
+        if (!passwordOk(cur)) return json(res, 401, { error: 'كلمة السر الحالية غير صحيحة' });
+        if (nw.length < 8) return json(res, 400, { error: 'كلمة السر الجديدة يجب أن تكون 8 أحرف فأكثر' });
+        if (nw.length > 200) return json(res, 400, { error: 'كلمة السر طويلة جدًا' });
+        panelAuth.save(nw);
+        console.log('panel: تم تغيير كلمة سر اللوحة من داخلها');
+        // يُصدَر توقيع جديد فورًا بكلمة السر الجديدة حتى لا يخرج من استعمل الزر بنفسه
+        return json(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader(req, makeToken(), SESSION_MS / 1000) });
+    }
+
+    /* ── حساب البوت: بريد/رقم + كلمة سر (كلمة السر لا تُعاد للمتصفح أبدًا) ── */
+    if (req.method === 'GET' && p === '/api/account') return json(res, 200, accountInfo());
+    if (post && p === '/api/account/check') {
+        const api = botApi();
+        let id = null;
+        try { id = api && typeof api.getCurrentUserID === 'function' ? api.getCurrentUserID() : null; } catch (e) { /* تجاهل */ }
+        const running = conn.state === 'online' && !!id;
+        return json(res, 200, Object.assign(accountInfo(), { running, checkedAt: Date.now() }));
+    }
+    if (post && p === '/api/account') {
+        const body = await readBody(req);
+        if (!body || typeof body.ident !== 'string' || (body.password !== undefined && typeof body.password !== 'string')) return json(res, 400, { error: 'طلب غير صالح' });
+        if (Date.now() - lastAccountApply < 20000) return json(res, 429, { error: 'انتظر 20 ثانية بين كل تعديل وآخر (لحماية الحساب من تكرار الدخول)' });
+        const apply = global.client && global.client.applyAccount;
+        if (typeof apply !== 'function') return json(res, 409, { error: 'غير متاح في هذا الوضع' });
+        try { account.save({ ident: body.ident, password: body.password || '' }); }
+        catch (e) { return json(res, 400, { error: e.message }); }
+        lastAccountApply = Date.now();
+        try { apply(); } catch (e) { return json(res, 409, { error: e.message }); }
+        console.log('panel: تم حفظ بيانات حساب البوت، جارٍ الدخول بها');
+        return json(res, 200, Object.assign({ ok: true }, accountInfo()));
+    }
+    if (post && p === '/api/account/delete') {
+        account.clear();
+        console.log('panel: حُذفت بيانات حساب البوت المحفوظة');
+        return json(res, 200, Object.assign({ ok: true }, accountInfo()));
+    }
+
     /* ── إعادة التشغيل ── */
     /* ── سجل كوكيز الجلسة (يُحدَّث تلقائيًا من البوت) ── */
     if (req.method === 'GET' && p === '/api/cookies') {
@@ -411,7 +480,7 @@ async function route(req, res, p, url) {
 
 /** يرجع true إذا عالج الطلب (يستدعيه keepalive.js) */
 function handle(req, res) {
-    if (!ENABLED) return false;
+    if (!ENABLED()) return false;
     let url;
     try { url = new URL(req.url, 'http://localhost'); } catch (e) { return false; }
     const p = url.pathname;
@@ -421,4 +490,5 @@ function handle(req, res) {
     return true;
 }
 
-module.exports = { handle, isDisabled, isBanned, noteMessage, noteCommand, enabled: ENABLED };
+module.exports = { handle, isDisabled, isBanned, noteMessage, noteCommand };
+Object.defineProperty(module.exports, 'enabled', { get: ENABLED });  // panel.enabled يبقى يُقرأ كخاصية عادية وديناميكيًا

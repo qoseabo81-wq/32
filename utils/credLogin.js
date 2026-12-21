@@ -2,7 +2,8 @@
  * ◈ ───『 الدخول إلى فيسبوك ببيانات الحساب 』─── ◈
  * يُستعمل كخيار احتياطي حين لا توجد كوكيز، أو حين تنتهي صلاحية الكوكيز.
  *
- * المتغيرات (في Render/Railway فقط، لا تضعها في الكود ولا في GitHub):
+ * المصدر: الحساب المحفوظ من لوحة التحكم (utils/account.js) أولًا، وإلا المتغيرات التالية
+ * (في Render/Railway فقط، لا تضعها في الكود ولا في GitHub):
  *   FB_EMAIL        البريد أو رقم الهاتف بالصيغة الدولية (مثال: 2499XXXXXXXX بدون + ولا مسافات)
  *   FB_PASSWORD     كلمة السر
  *   FB_2FA_SECRET   (اختياري) المفتاح السري للتحقق بخطوتين (TOTP) إن كان مفعّلًا على الحساب
@@ -12,8 +13,9 @@
  */
 const crypto = require('crypto');
 
-const ident = () => String(process.env.FB_EMAIL || process.env.FB_PHONE || '').trim();
-const pass = () => String(process.env.FB_PASSWORD || '');
+const account = require('./account'); // الحساب المضاف من لوحة التحكم له الأولوية على المتغيرات
+const ident = () => { const a = account.get(); return a ? a.ident : String(process.env.FB_EMAIL || process.env.FB_PHONE || '').trim(); };
+const pass = () => { const a = account.get(); return a ? a.password : String(process.env.FB_PASSWORD || ''); };
 const has = () => !!(ident() && pass());
 
 /** رمز TOTP (RFC 6238): 6 أرقام، خطوة 30 ثانية، HMAC-SHA1 */
