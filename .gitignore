@@ -1,0 +1,9 @@
+# Dependencies
+node_modules/
+
+# Facebook session and local secrets
+appstate.json
+.env
+.env.*
+!.env.example
+fca-config.json
