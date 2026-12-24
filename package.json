@@ -10,9 +10,9 @@
     "node": ">=22.12"
   },
   "dependencies": {
-    "@dongdev/fca-unofficial": "latest",
+    "@dongdev/fca-unofficial": "git+https://github.com/qoseabo81-wq/YNew.git#458b06902ead03d9137e9bd1d0cb6f889d618f29",
     "@miraipr0ject/assets": "latest",
-    "@napi-rs/canvas": "^0.1.56", 
+    "@napi-rs/canvas": "^0.1.56",
     "axios": "^1.6.0",
     "chalk": "^4.1.2",
     "fs-extra": "^11.2.0",
